@@ -10,7 +10,7 @@ $type_message = "";
 
 
 // ==================================================
-// 1. ENREGISTREMENT D'UNE ATTESTATION DE deces
+// 1. ENREGISTREMENT D'UNE ATTESTATION DE DECES
 // ==================================================
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -166,7 +166,7 @@ if ($_SESSION["role"] === "agent") {
 
 
 // ==================================================
-// 3. RECUPERATION DES ACTES DE deces
+// 3. RECUPERATION DES ACTES DE DECES
 // ==================================================
 
 if ($_SESSION["role"] === "agent") {
@@ -200,7 +200,21 @@ if ($_SESSION["role"] === "agent") {
 
 // ==================================================
 // 4. LISTE DES ATTESTATIONS ENREGISTREES
+//    (+ RECHERCHE SECURISEE)
 // ==================================================
+
+// Récupération du terme de recherche (méthode GET)
+
+$recherche = trim($_GET["recherche"] ?? "");
+
+// Limiter la longueur pour éviter les abus
+
+if (mb_strlen($recherche) > 100) {
+    $recherche = mb_substr($recherche, 0, 100);
+}
+
+
+// Construction de la requête de base
 
 $sql_liste = "
     SELECT
@@ -221,27 +235,82 @@ $sql_liste = "
         ON a.num_acte_deces = d.num_acte_deces
 ";
 
+
+// Conditions dynamiques (toujours paramétrées)
+
+$conditions = [];
+$parametres = [];
+$types = "";
+
+
+// Filtre par bureau pour les agents
+
 if ($_SESSION["role"] === "agent") {
 
-    $sql_liste .= " WHERE a.id_bureau = ?";
+    $conditions[] = "a.id_bureau = ?";
+    $parametres[] = $id_bureau_session;
+    $types .= "i";
+}
+
+
+// Filtre de recherche (LIKE sécurisé avec paramètre)
+
+if ($recherche !== "") {
+
+    // Échapper les jokers LIKE pour que l'utilisateur ne puisse pas
+    // utiliser % ou _ comme caractères génériques
+
+    $recherche_echappee = str_replace(
+        ["\\", "%", "_"],
+        ["\\\\", "\\%", "\\_"],
+        $recherche
+    );
+
+    $motif = "%" . $recherche_echappee . "%";
+
+    $conditions[] = "(
+        CAST(a.num_attestation_deces AS CHAR) LIKE ? ESCAPE '\\\\'
+        OR CAST(a.num_acte_deces AS CHAR) LIKE ? ESCAPE '\\\\'
+        OR b.nom_ville LIKE ? ESCAPE '\\\\'
+        OR b.num_commune LIKE ? ESCAPE '\\\\'
+        OR d.lieu_deces LIKE ? ESCAPE '\\\\'
+        OR CAST(d.date_deces AS CHAR) LIKE ? ESCAPE '\\\\'
+        OR CAST(a.date_delivrance_attestation AS CHAR) LIKE ? ESCAPE '\\\\'
+    )";
+
+    for ($i = 0; $i < 7; $i++) {
+
+        $parametres[] = $motif;
+        $types .= "s";
+
+    }
+}
+
+
+// Assemblage final
+
+if (!empty($conditions)) {
+
+    $sql_liste .= " WHERE " . implode(" AND ", $conditions);
+
 }
 
 $sql_liste .= " ORDER BY a.num_attestation_deces DESC";
 
 
-if ($_SESSION["role"] === "agent") {
+// Exécution (toujours via requête préparée)
 
-    $requete_liste = $connexion->prepare($sql_liste);
+$requete_liste = $connexion->prepare($sql_liste);
 
-    $requete_liste->bind_param("i", $id_bureau_session);
-    $requete_liste->execute();
+if (!empty($parametres)) {
 
-    $attestations = $requete_liste->get_result();
+    $requete_liste->bind_param($types, ...$parametres);
 
-} else {
-
-    $attestations = $connexion->query($sql_liste);
 }
+
+$requete_liste->execute();
+
+$attestations = $requete_liste->get_result();
 
 
 // ==================================================
@@ -397,6 +466,51 @@ $nombre_attestations = $attestations
             color: #a12626;
         }
 
+        /* --- BARRE DE RECHERCHE --- */
+
+        .barre-recherche {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .barre-recherche input[type="search"] {
+            flex: 1;
+            min-width: 220px;
+            padding: 12px;
+            border: 1px solid #ccd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .barre-recherche input[type="search"]:focus {
+            outline: none;
+            border-color: #2865b0;
+            box-shadow: 0 0 0 3px rgba(40, 101, 176, 0.12);
+        }
+
+        .barre-recherche button {
+            grid-column: auto;
+            padding: 12px 20px;
+            width: auto;
+        }
+
+        .barre-recherche .lien-reinit {
+            display: inline-block;
+            padding: 12px 18px;
+            background: #f1f5fb;
+            color: #173b70;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .barre-recherche .lien-reinit:hover {
+            background: #e3edf9;
+        }
+
         .tableau {
             overflow-x: auto;
         }
@@ -436,6 +550,10 @@ $nombre_attestations = $attestations
                 grid-column: 1;
             }
 
+            .barre-recherche button {
+                grid-column: auto;
+            }
+
         }
 
     </style>
@@ -473,7 +591,7 @@ $nombre_attestations = $attestations
 
     <div class="statistique">
 
-        <div>Nombre d'attestations enregistrées</div>
+        <div>Nombre d'attestations <?php echo $recherche !== "" ? "trouvées" : "enregistrées"; ?></div>
 
         <strong>
             <?php echo $nombre_attestations; ?>
@@ -610,6 +728,32 @@ $nombre_attestations = $attestations
 
         <h2>Liste des attestations de décès enregistrées</h2>
 
+        <!-- BARRE DE RECHERCHE (méthode GET, sécurisée côté serveur) -->
+
+        <form method="GET" action="" class="barre-recherche">
+
+            <input
+                type="search"
+                name="recherche"
+                placeholder="Rechercher par n° attestation, n° acte, bureau, lieu, date..."
+                value="<?php echo htmlspecialchars($recherche); ?>"
+                aria-label="Recherche dans les attestations"
+            >
+
+            <button type="submit">
+                🔍 Rechercher
+            </button>
+
+            <?php if ($recherche !== "") : ?>
+
+                <a href="?" class="lien-reinit">
+                    ✖ Réinitialiser
+                </a>
+
+            <?php endif; ?>
+
+        </form>
+
         <div class="tableau">
 
             <table>
@@ -673,7 +817,11 @@ $nombre_attestations = $attestations
                         <tr>
 
                             <td colspan="6">
-                                Aucune attestation de décès enregistrée.
+                                <?php if ($recherche !== "") : ?>
+                                    Aucune attestation ne correspond à votre recherche.
+                                <?php else : ?>
+                                    Aucune attestation de décès enregistrée.
+                                <?php endif; ?>
                             </td>
 
                         </tr>
