@@ -241,8 +241,15 @@ if ($_SESSION["role"] === "administrateur") {
 
 
 // ==================================================
-// 4. LISTE DES EXTRAITS ENREGISTRES
+// 4. LISTE DES EXTRAITS ENREGISTRES (+ RECHERCHE SECURISEE)
 // ==================================================
+
+// Récupération du terme de recherche (méthode GET)
+
+$recherche = trim($_GET["recherche"] ?? "");
+
+
+// Construction de la requête de base
 
 $sql_extraits = "
     SELECT
@@ -263,29 +270,73 @@ $sql_extraits = "
         ON e.num_enregistrement = n.num_enregistrement
 ";
 
+
+// Conditions dynamiques (toujours paramétrées)
+
+$conditions = [];
+$parametres = [];
+$types = "";
+
+
+// Filtre par bureau pour les agents
+
 if ($_SESSION["role"] === "agent") {
 
-    $sql_extraits .= " WHERE e.id_bureau = ? ";
+    $conditions[] = "e.id_bureau = ?";
+    $parametres[] = $id_bureau_session;
+    $types .= "i";
+}
+
+
+// Filtre de recherche (LIKE sécurisé avec paramètre)
+
+if ($recherche !== "") {
+
+    $motif = "%" . $recherche . "%";
+
+    $conditions[] = "(
+        CAST(e.num_extrait_naissance AS CHAR) LIKE ?
+        OR CAST(e.num_enregistrement AS CHAR) LIKE ?
+        OR n.nom_enfant LIKE ?
+        OR n.prenom_enfant LIKE ?
+        OR b.nom_ville LIKE ?
+        OR b.num_commune LIKE ?
+        OR e.date_delivrance_extrait LIKE ?
+    )";
+
+    for ($i = 0; $i < 7; $i++) {
+
+        $parametres[] = $motif;
+        $types .= "s";
+
+    }
+}
+
+
+// Assemblage final
+
+if (!empty($conditions)) {
+
+    $sql_extraits .= " WHERE " . implode(" AND ", $conditions);
+
 }
 
 $sql_extraits .= " ORDER BY e.num_extrait_naissance DESC";
 
 
-if ($_SESSION["role"] === "agent") {
+// Exécution (toujours via requête préparée)
 
-    $requete_extraits = $connexion->prepare($sql_extraits);
+$requete_extraits = $connexion->prepare($sql_extraits);
 
-    $requete_extraits->bind_param("i", $id_bureau_session);
+if (!empty($parametres)) {
 
-    $requete_extraits->execute();
-
-    $extraits = $requete_extraits->get_result();
-
-} else {
-
-    $extraits = $connexion->query($sql_extraits);
+    $requete_extraits->bind_param($types, ...$parametres);
 
 }
+
+$requete_extraits->execute();
+
+$extraits = $requete_extraits->get_result();
 
 $nombre_extraits = $extraits->num_rows;
 
@@ -434,6 +485,45 @@ $nombre_extraits = $extraits->num_rows;
             border-radius: 9px;
             font-weight: bold;
             margin-bottom: 20px;
+        }
+
+        /* --- BARRE DE RECHERCHE --- */
+
+        .barre-recherche {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .barre-recherche input[type="search"] {
+            flex: 1;
+            min-width: 220px;
+            padding: 13px;
+            border: 1px solid #d5dfeb;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+        }
+
+        .barre-recherche input[type="search"]:focus {
+            outline: none;
+            border-color: #2475c7;
+            box-shadow: 0 0 0 3px rgba(36, 117, 199, 0.12);
+        }
+
+        .barre-recherche .lien-reinit {
+            display: inline-block;
+            padding: 13px 18px;
+            background: #f1f5fb;
+            color: #1765ad;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .barre-recherche .lien-reinit:hover {
+            background: #e3edf9;
         }
 
         .tableau-conteneur {
@@ -648,8 +738,34 @@ $nombre_extraits = $extraits->num_rows;
 
         <h2>📋 Liste des extraits de naissance</h2>
 
+        <!-- BARRE DE RECHERCHE (méthode GET, sécurisée côté serveur) -->
+
+        <form method="GET" action="" class="barre-recherche">
+
+            <input
+                type="search"
+                name="recherche"
+                placeholder="Rechercher par n° extrait, n° acte, nom, prénom, bureau, date..."
+                value="<?= htmlspecialchars($recherche) ?>"
+                aria-label="Recherche dans les extraits"
+            >
+
+            <button type="submit">
+                🔍 Rechercher
+            </button>
+
+            <?php if ($recherche !== ""): ?>
+
+                <a href="?" class="lien-reinit">
+                    ✖ Réinitialiser
+                </a>
+
+            <?php endif; ?>
+
+        </form>
+
         <div class="statistique">
-            <?= $nombre_extraits ?> extrait(s) enregistré(s)
+            <?= $nombre_extraits ?> extrait(s) <?= $recherche !== "" ? "trouvé(s)" : "enregistré(s)" ?>
         </div>
 
         <div class="tableau-conteneur">
@@ -714,7 +830,11 @@ $nombre_extraits = $extraits->num_rows;
 
                         <tr>
                             <td colspan="6" class="vide">
-                                Aucun extrait de naissance enregistré.
+                                <?php if ($recherche !== ""): ?>
+                                    Aucun extrait ne correspond à votre recherche.
+                                <?php else: ?>
+                                    Aucun extrait de naissance enregistré.
+                                <?php endif; ?>
                             </td>
                         </tr>
 
