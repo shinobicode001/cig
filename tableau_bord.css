@@ -1,0 +1,141 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #f2f5f9;
+    color: #333;
+}
+
+.entete {
+    background-color: #164b75;
+    color: white;
+    padding: 25px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.entete h1 {
+    margin: 0;
+}
+
+.entete p {
+    margin-bottom: 0;
+}
+
+.profil {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.role {
+    background-color: #103752;
+    padding: 8px 12px;
+    border-radius: 5px;
+}
+
+.bouton-deconnexion {
+    background-color: white;
+    color: #164b75;
+    padding: 10px 15px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.conteneur {
+    width: 90%;
+    max-width: 1200px;
+    margin: 35px auto;
+}
+
+.conteneur h2 {
+    color: #164b75;
+    margin-top: 30px;
+}
+
+.description {
+    color: #555;
+    line-height: 1.6;
+}
+
+.statistiques {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.carte {
+    background-color: white;
+    padding: 25px;
+    border-radius: 8px;
+    border-left: 5px solid #164b75;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.carte h3 {
+    color: #164b75;
+    font-size: 16px;
+}
+
+.carte p {
+    font-size: 30px;
+    font-weight: bold;
+    margin-bottom: 0;
+}
+
+.raccourcis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.raccourcis a {
+    background-color: white;
+    color: #164b75;
+    text-decoration: none;
+    font-weight: bold;
+    padding: 20px;
+    border-radius: 7px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+.raccourcis a:hover {
+    background-color: #164b75;
+    color: white;
+}
+
+footer {
+    background-color: #103752;
+    color: white;
+    text-align: center;
+    padding: 15px;
+    margin-top: 50px;
+}
+
+@media (max-width: 850px) {
+    .statistiques {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .raccourcis {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 550px) {
+    .statistiques,
+    .raccourcis {
+        grid-template-columns: 1fr;
+    }
+}

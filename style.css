@@ -1,0 +1,106 @@
+/* Réglages généraux */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f2f5f9;
+    margin: 0;
+    padding: 0;
+}
+
+/* En-tête */
+header {
+    background-color: #164b75;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header p {
+    margin-bottom: 0;
+}
+
+/* Menu de navigation */
+nav {
+    background-color: #103752;
+    padding: 15px;
+    text-align: center;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 15px;
+    font-weight: bold;
+}
+
+nav a:hover {
+    color: #80d4ff;
+}
+
+/* Contenu principal */
+main {
+    width: 90%;
+    max-width: 1100px;
+    margin: 30px auto;
+}
+
+/* Message de bienvenue */
+.bienvenue {
+    background-color: white;
+    padding: 25px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+/* Cartes du tableau de bord */
+.tableau-bord {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.carte {
+    background-color: white;
+    padding: 25px;
+    border-radius: 8px;
+    border-left: 5px solid #164b75;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.carte h3 {
+    color: #164b75;
+}
+
+.carte p {
+    color: #555;
+    line-height: 1.5;
+}
+
+/* Pied de page */
+footer {
+    background-color: #103752;
+    color: white;
+    text-align: center;
+    padding: 15px;
+    margin-top: 40px;
+}
+
+/* Adaptation aux petits écrans */
+@media (max-width: 650px) {
+    .tableau-bord {
+        grid-template-columns: 1fr;
+    }
+
+    nav a {
+        display: inline-block;
+        margin: 8px;
+    }
+}
